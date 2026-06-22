@@ -1,0 +1,33 @@
+# Gradle / Kotlin
+.gradle/
+build/
+.kotlin/
+local.properties
+captures/
+.kotlinscratches/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.fleet/
+
+# Xcode / iOS
+iosApp/iosApp.xcodeproj/xcuserdata/
+iosApp/Pods/
+iosApp/.xcode.env.local
+xcuserdata/
+*.xcuserstate
+DerivedData/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Node (Compose Wasm uses webpack)
+node_modules/
+
+# Compose Resources generated
+**/generated/

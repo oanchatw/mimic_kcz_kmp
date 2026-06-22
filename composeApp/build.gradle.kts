@@ -138,6 +138,10 @@ kotlin {
             implementation(libs.kotlinx.coroutines.swing)
             implementation(libs.ktor.client.java)
             implementation(libs.krossbow.websocket.sockjs)
+            // Jakarta WebSocket dependencies for SockJS on Desktop
+            implementation("jakarta.websocket:jakarta.websocket-api:2.1.1")
+            implementation("jakarta.websocket:jakarta.websocket-client-api:2.1.1")
+            implementation("org.glassfish.tyrus.bundles:tyrus-standalone-client:2.2.2")
             // JCEF WebView for game iframe on desktop.
             implementation(libs.kcef)
         }

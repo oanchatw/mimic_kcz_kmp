@@ -15,7 +15,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
@@ -23,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.datetime.toLocalDateTime
 import com.kzc.mimic.model.response.game.BetRecordVO
 import com.kzc.mimic.pages.dialogs.member_center.memberCenterCtrl
 import com.kzc.mimic.theme.AppFonts
@@ -189,7 +193,7 @@ private fun androidx.compose.foundation.layout.RowScope.BodyCell(
 private fun formatTime(ms: Long?): String {
     if (ms == null || ms == 0L) return "-"
     val dt = kotlinx.datetime.Instant.fromEpochMilliseconds(ms)
-        .toLocalDateTime(kotlinx.datetime.TimeZone.currentSystemDefault())
+        .toLocalDateTime(kotlinx.datetime.TimeZone.UTC)
     return "${dt.year}-${pad(dt.monthNumber)}-${pad(dt.dayOfMonth)} " +
         "${pad(dt.hour)}:${pad(dt.minute)}"
 }

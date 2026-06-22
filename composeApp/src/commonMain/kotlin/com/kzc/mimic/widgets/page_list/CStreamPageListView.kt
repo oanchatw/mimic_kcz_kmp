@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -114,10 +116,10 @@ fun <T : Any> CStreamPageListView(
         modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(separator.dp),
     ) {
-        androidx.compose.foundation.lazy.itemsIndexed(
+        itemsIndexed(
             items = items,
             key = { _, _ -> items.hashCode() }, // dummy
-        ) { idx, item ->
+        ) { idx: Int, item: T ->
             itemBuilder(idx, item)
         }
         // Footer：loading / error retry / empty / nothing

@@ -38,6 +38,18 @@ class ChatCtrl(
     private val _conversations = MutableStateFlow(kMockConversations)
     val conversations: StateFlow<List<ChatConversation>> = _conversations
 
+    private val _contacts = MutableStateFlow<com.kzc.mimic.model.response.chat.ContactsBundleVO?>(null)
+    val contacts: StateFlow<com.kzc.mimic.model.response.chat.ContactsBundleVO?> = _contacts
+
+    suspend fun loadContacts() {
+        runCatching { client.getContacts().data?.let { _contacts.value = it } }
+    }
+
+    /** fire-and-forget — view 端的 `LaunchedEffect` 呼這條。 */
+    fun loadContactsAsync() {
+        scope.launch { loadContacts() }
+    }
+
     private val _currentConvId = MutableStateFlow<String?>("system")
     val currentConvId: StateFlow<String?> = _currentConvId
 

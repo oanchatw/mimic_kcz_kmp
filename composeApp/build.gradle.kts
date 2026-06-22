@@ -71,7 +71,7 @@ kotlin {
             // Kotlinx
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.json)
-            implementation(libs.kotlinx.datetime)
+            implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.6.1")
 
             // DI — Koin
             implementation(libs.koin.core)
@@ -91,6 +91,9 @@ kotlin {
             implementation(libs.ktor.client.logging)
             implementation(libs.ktor.client.websockets)
             implementation(libs.ktor.serialization.kotlinx.json)
+
+            // Common dependencies that sometimes fail to propagate to Desktop runtime
+            implementation(libs.kotlinx.datetime)
 
             // STOMP — Krossbow
             implementation(libs.krossbow.stomp.core)
@@ -136,6 +139,8 @@ kotlin {
         desktopMain.dependencies {
             implementation(compose.desktop.currentOs)
             implementation(libs.kotlinx.coroutines.swing)
+            implementation(libs.kotlinx.datetime)
+            runtimeOnly(libs.kotlinx.datetime)
             implementation(libs.ktor.client.java)
             implementation(libs.krossbow.websocket.sockjs)
             // Jakarta WebSocket dependencies for SockJS on Desktop

@@ -241,6 +241,10 @@ class KzcClient(private val http: HttpClient) {
             parameter("type", type); parameter("page", page); parameter("size", size)
         }.body()
 
+    // ─── Payment ──────────────────────────────────────────────────────
+    suspend fun getPaymentChannels(direction: String): ApiResponse<List<com.kzc.mimic.model.response.payment.PaymentChannelVO>> =
+        http.get("/api/v1/payment/channels") { parameter("direction", direction) }.body()
+
     // ─── Config ───────────────────────────────────────────────────────
     suspend fun getPublicConfig(): ApiResponse<PublicConfigVO> =
         http.get("/api/v1/config/public").body()

@@ -189,24 +189,3 @@ private fun androidx.compose.foundation.layout.RowScope.BodyCell(
         ),
     )
 }
-
-private fun formatTime(ms: Long?): String {
-    if (ms == null || ms == 0L) return "-"
-    val dt = kotlinx.datetime.Instant.fromEpochMilliseconds(ms)
-        .toLocalDateTime(kotlinx.datetime.TimeZone.UTC)
-    return "${dt.year}-${pad(dt.monthNumber)}-${pad(dt.dayOfMonth)} " +
-        "${pad(dt.hour)}:${pad(dt.minute)}"
-}
-private fun pad(n: Int): String = if (n < 10) "0$n" else n.toString()
-
-private fun formatMoney(d: Double?): String {
-    val v = d ?: return "-"
-    val cents = (v * 100).toLong()
-    val sign = if (cents < 0) "-" else ""
-    val abs = if (cents < 0) -cents else cents
-    val whole = abs / 100
-    val frac = abs % 100
-    val wholeStr = whole.toString().reversed().chunked(3).joinToString(",").reversed()
-    val fracStr = frac.toString().padStart(2, '0')
-    return "$sign$wholeStr.$fracStr"
-}

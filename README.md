@@ -153,6 +153,113 @@ composeApp/
 - **AuthDialog** — Login / Register 兩 tab，串到 `Repo.login / register`，
   錯誤訊息 + busy + success 自動關閉
 
+### ✅ 已完成（v0.0.8）
+
+**GamePlay + WebView routing**
+- `GamePlayScreen(url)` Voyager screen — 全屏 `IframeView` + 右上角紅圓 X 返回鈕
+- 不套 `DesignCanvas` letter-box（第三方遊戲頁有自己的縮放）
+- LobbyCtrl 加 `suspend fun fetchGameUrl(gameId)`
+- GameGrid `onLaunch` 串到 `nav.push(GamePlayScreen(url))`
+
+**GameCard 雙層 stroke + 漸層 fill 標題**
+- 新 `StrokedGradientText` widget：
+  - 下層：`Text` 走 `drawStyle = Stroke(width, join = Round)` 描邊（深咖 `#1F0F08`）+ shadow
+  - 上層：`Text(color = White)` + `Modifier.drawWithContent { drawRect(brush, BlendMode.SrcIn) }`
+    把字面 alpha 換成線性漸層（底部金橘 `#F4A748` → 上半米黃 `#EDD7A8`）
+- GameCard 標題替換完成
+
+**Splash cover 預載**
+- `warmGameCovers(client, imageLoader, platformContext, limit=30)`
+  - 推薦 + 一般 兩條 game list 並行抓 → 收 cover URL set
+  - 用 `SingletonImageLoader.get(...).execute(ImageRequest(...))` 批次預載到
+    Coil memory cache；6 秒整批 timeout
+- 跟 `delay(1500)` 並行 — 一定看到 1.5 秒文案 + 預載完才切 Lobby
+
+**Deposit 真實提交**
+- KzcClient 加 `getPaymentChannels(direction)` + 對應 `PaymentChannelVO`
+- MemberCenterCtrl 加 `depositChannels` StateFlow + `loadDepositChannels()` +
+  `submitDeposit(amount, channelId)`
+- DepositPanel 重寫：
+  - 進入時 `loadDepositChannels()`，默認選第一個
+  - Channel row 列表（active 米黃凸出、HOT 標籤）
+  - amount 輸入 + Confirm → 真實打 `createDeposit`
+  - busy / error / `Deposit submitted (#orderNo)` 三態反饋
+
+**Chat contacts tree（公眾號 / 上級 / 我的群組 / 下級）**
+- ChatCtrl 加 `contacts: StateFlow<ContactsBundleVO?>` + `loadContacts()` /
+  `loadContactsAsync()`（fire-and-forget）
+- `ContactsPanel(ctrl)` 重寫成 4 段 `AnimatedVisibility` accordion
+- ContactRow / GroupRow — 頭像 + 名稱 + 在線綠點 + 未讀紅泡（99+ 上限）
+
+**iOS WKWebView actual**
+- `UIKitView` 包 `WKWebView`，`loadRequest(NSURLRequest)`
+- `update` 偵測 URL 改變才重新 load
+
+**Desktop JCEF actual**
+- `KCEF.newClientOrNullBlocking()` → `KCEFBrowser` → `Content { ... }` Composable
+- `Main.kt` 啟動時背景 `KCEF.init { installDir(~/.kcef) }`（首次 ~150 MB
+  下載；進度走 `co.touchlab:kermit` log）
+- App close 時 `KCEF.disposeBlocking()`
+
+### ✅ 已完成（v0.0.7）
+
+**GameGrid 改成橫向 carousel（修正）**
+- 原 Flutter 是 **`ListView.separated(scrollDirection: Axis.horizontal)`**，不是
+  `GridView`；我之前用 `LazyVerticalGrid` 走 vertical drag 是錯的
+- Compose 改用 `LazyRow`：高跟著容器、卡片寬由 `aspectRatio(173/268)` 在
+  `GameCard` 內導出、separator 8.dp、padding 左右 21.dp / 上下 4.dp
+- 兩側 fade 沒入遮罩 — `Modifier.drawWithContent` + `BlendMode.DstIn` +
+  四 stops 線性漸層：
+  - 左已 scroll → 左 20.dp 透明（內容淡入）
+  - 右還有卡片 → 右 20.dp 透明（內容淡出）
+- 用 `derivedStateOf` 從 `listState.layoutInfo` 推斷 `hasHead` / `hasTail`，
+  避免每次 frame 都 recompose 整個 LazyRow
+- 空狀態 — icon + "No data"，icon 按 category 切（收藏 → 愛心 / 其他 → 收件匣）
+
+### ✅ 已完成（v0.0.6）
+
+**Lobby 真實 API**
+- `LobbyCtrl.bindClient(...)` 在 LobbyScreen 第一次掛時注入；自動觸發
+  `loadGames()` + `loadCategories()`
+- favorite toggle — 樂觀更新 + 後端確認，失敗自動回滾
+- 切「收藏」分類自動 `loadFavorites()`
+- GameCard 後端 cover 走 **Coil 3 `AsyncImage`**，透過 `String?.fullImageUrl`
+  ext 把相對路徑展成完整 URL（對應 Flutter `image_url_ext.dart`）
+
+**Settings PopupMenu**
+- 齒輪改成 `LobbyMenuDropdown` — 三項：Help Center / Agent Center / Settings
+- 代理只在 `member.agentLevel > 0` 時顯示（gated）
+
+**Withdrawal / AccountRecords panel 真實串**
+- WithdrawalPanel — 表單 + 近期紀錄分頁清單（接 `getWithdrawOrders`）
+- AccountRecordsPanel — 三子頁（Transactions / Deposits / Withdrawals），各接
+  `getTransactions` / `getDepositOrders` / `getWithdrawOrders`，含 wire-coded
+  enum 對應的 color（succeeded 綠 / failed 紅）
+- 共用 `RecordTable` 元件（HeaderRow / BodyRow / HeaderCell / BodyCell）+
+  共用 `formatTime` / `formatMoney`
+
+**Agent panel 五個全串真 API**
+- `AgentCtrl` 加 `agentInfo` / `selfRebateRates` / `inviteLinks` / `teamStats`
+  + 三條分頁 fetcher（`teamMembersApiStream` / `teamGameRecordsApiStream` /
+  `teamProfitApiStream`）
+- AccountPanel：代理資料 + 自己 rebate rates + 邀請鏈結列表
+- TeamUsersPanel：分頁表（Username / Layer / Online / Deposit / Withdraw / Bet）
+- TeamStatsPanel：8 個 KPI cards 兩排（Direct / Total / New / Active +
+  Deposit / Withdraw / Bet / Commission）
+- TeamGamesPanel：分頁表（Time / User / Game / Merchant / Bet / Net）
+- TeamReportPanel：分頁表（User / Deposit / Withdraw / Bet / Net / Commission）
+
+**IframeView expect/actual**
+- commonMain `@Composable expect fun IframeView(url, modifier)`
+- Android actual = `WebView`（javaScriptEnabled + domStorageEnabled）
+- iOS actual = placeholder（TODO：UIKitView 包 `WKWebView`）
+- Desktop actual = placeholder（TODO：JCEF `KCEFBrowser` + `KCEF.initBlocking`）
+- Wasm actual = placeholder（TODO：JS interop 把 `<iframe>` overlay 在 Canvas 上）
+
+**CustomerService / Download dialog**
+- 都用 `IframeView` 嵌入，cs URL 從 `Repo.publicConfig.csUrl`
+- 入口串好：底部客服圓鈕 / top bar 下載圓鈕
+
 ### ✅ 已完成（v0.0.5）
 
 **Wire-coded enums（對應 Flutter `lib/enum/api_enums.dart` + 各 `*_status.dart`）**

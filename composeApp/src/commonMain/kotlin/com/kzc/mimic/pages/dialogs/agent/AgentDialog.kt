@@ -43,10 +43,13 @@ private fun AgentDialogContent(initialTab: AgentTab?) {
     val client = remember { getKoin().get<KzcClient>() }
     val ctrl = remember {
         AgentCtrl(repo = repo, client = client).also {
-            if (initialTab != null) it.selectTab(initialTab)
+            agentDialogCtrl = it
+            it.selectTab(initialTab ?: AgentTab.account)
         }
     }
-    DisposableEffect(Unit) { onDispose { ctrl.dispose() } }
+    DisposableEffect(Unit) {
+        onDispose { ctrl.dispose(); agentDialogCtrl = null }
+    }
     val tab by ctrl.tab.collectAsState()
 
     CDialogFrame(title = "AGENT CENTER", size = CDialogSize.lg) {

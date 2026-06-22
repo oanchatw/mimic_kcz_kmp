@@ -36,14 +36,21 @@ import androidx.compose.ui.unit.sp
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
+import coil3.compose.LocalPlatformContext
+import coil3.compose.LocalAsyncImagePreviewHandler
+import coil3.compose.AsyncImagePainter
+import coil3.SingletonImageLoader
 import com.kzc.mimic.i18n.tr
 import com.kzc.mimic.pages.lobby.LobbyScreen
 import com.kzc.mimic.resources.Res
 import com.kzc.mimic.resources.splash_loading_bg
+import com.kzc.mimic.service.KzcClient
 import com.kzc.mimic.theme.AppFonts
 import com.kzc.mimic.theme.StaticColors
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
+import org.koin.compose.koinInject
 import kotlin.math.sin
 
 /**
@@ -55,8 +62,21 @@ class SplashScreen : Screen {
     @Composable
     override fun Content() {
         val nav = LocalNavigator.currentOrThrow
+        val client: KzcClient = koinInject()
+        val platformContext = LocalPlatformContext.current
         LaunchedEffect(Unit) {
-            delay(1500) // 對應原 _minSplashMillis 1.5 秒
+            // 並行：min splash 時間 + 預載前 30 個 game cover
+            kotlinx.coroutines.coroutineScope {
+                launch { delay(1500) }
+                launch {
+                    warmGameCovers(
+                        client = client,
+                        imageLoader = SingletonImageLoader.get(platformContext),
+                        platformContext = platformContext,
+                        limit = 30,
+                    )
+                }
+            }
             nav.replace(LobbyScreen())
         }
         Box(

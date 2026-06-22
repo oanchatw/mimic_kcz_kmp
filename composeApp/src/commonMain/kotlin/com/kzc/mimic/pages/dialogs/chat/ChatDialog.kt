@@ -74,7 +74,7 @@ private fun ChatDialogContent() {
                     ChatTopTabs(selected = tab, onSelect = ctrl::selectTab)
                     Spacer(Modifier.height(8.dp))
                     when (tab) {
-                        ChatTab.contacts -> ContactsPanel()
+                        ChatTab.contacts -> ContactsPanel(ctrl = ctrl)
                         ChatTab.chatList -> ChatListPanel(
                             conversations = conversations,
                             currentId = currentId,
@@ -139,27 +139,7 @@ private fun ChatTopTabs(selected: ChatTab, onSelect: (ChatTab) -> Unit) {
     }
 }
 
-@Composable
-private fun ContactsPanel() {
-    // v1 殼：聯絡人樹（公眾號 / 上級 / 我的群組 / 下級 accordion）TODO
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(12.dp)
-            .background(StaticColors.panelMaroonDark, RoundedCornerShape(8.dp))
-            .padding(16.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            "Contacts tree (公眾號 / 上級 / 群組 / 下級) — TODO".tr(),
-            style = TextStyle(
-                fontSize = 12.sp,
-                color = StaticColors.goldText.copy(alpha = 0.7f),
-                fontFamily = AppFonts.montserrat(),
-            ),
-        )
-    }
-}
+// ContactsPanel 已搬到 ContactsPanel.kt 真實實作。
 
 @Composable
 private fun ChatListPanel(

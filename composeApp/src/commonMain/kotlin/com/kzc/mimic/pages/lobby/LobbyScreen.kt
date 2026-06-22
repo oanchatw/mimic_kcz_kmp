@@ -20,10 +20,13 @@ import com.kzc.mimic.pages.dialogs.auth.showAuthDialog
 import com.kzc.mimic.pages.dialogs.agent.showAgentDialog
 import com.kzc.mimic.pages.dialogs.announcement.showAnnouncementDialog
 import com.kzc.mimic.pages.dialogs.chat.showChatDialog
+import com.kzc.mimic.pages.dialogs.customer_service.showCustomerServiceDialog
+import com.kzc.mimic.pages.dialogs.download.showDownloadDialog
 import com.kzc.mimic.pages.dialogs.help_center.showHelpCenterDialog
 import com.kzc.mimic.pages.dialogs.setting.showSettingDialog
 import com.kzc.mimic.pages.dialogs.member_center.MemberCenterTab
 import com.kzc.mimic.pages.dialogs.member_center.showMemberCenterDialog
+import com.kzc.mimic.pages.game_play.GamePlayScreen
 import com.kzc.mimic.pages.lobby.widgets.GameGrid
 import com.kzc.mimic.pages.lobby.widgets.LobbyBackground
 import com.kzc.mimic.pages.lobby.widgets.LobbyBottomBar
@@ -31,8 +34,14 @@ import com.kzc.mimic.pages.lobby.widgets.LobbyBottomReserve
 import com.kzc.mimic.pages.lobby.widgets.LobbySidebar
 import com.kzc.mimic.pages.lobby.widgets.LobbyTopBar
 import com.kzc.mimic.repository.Repo
+import com.kzc.mimic.service.KzcClient
 import com.kzc.mimic.service.ws.WsConnectionState
 import com.kzc.mimic.service.ws.WsHub
+import cafe.adriel.voyager.navigator.LocalNavigator
+import cafe.adriel.voyager.navigator.currentOrThrow
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
 /**
@@ -47,9 +56,14 @@ import org.koin.compose.koinInject
 class LobbyScreen : Screen {
     @Composable
     override fun Content() {
+        val nav = LocalNavigator.currentOrThrow
         val ctrl = remember { LobbyCtrl() }
         val repo: Repo = koinInject()
+        val client: KzcClient = koinInject()
         val hub: WsHub = koinInject()
+        val launchScope = remember { CoroutineScope(Dispatchers.Main) }
+        // 第一次掛 → 注入 client、觸發 loadGames / loadCategories
+        remember(client) { ctrl.bindClient(client); 0 }
 
         val category by ctrl.category.collectAsState()
         val games by ctrl.games.collectAsState()
@@ -92,11 +106,13 @@ class LobbyScreen : Screen {
                     onLogin = { showAuthDialog(AuthTab.Login) },
                     onSearch = { /* TODO search dialog */ },
                     onAnnouncement = { showAnnouncementDialog() },
-                    onDownload = { /* TODO download dialog */ },
-                    onSettings = {
-                        // 之後改成 PopupMenu（資訊中心 / 代理中心 / 設定）— v1 直接開設定
-                        showSettingDialog()
+                    onDownload = { showDownloadDialog() },
+                    onHelpCenter = { showHelpCenterDialog() },
+                    onAgent = {
+                        if (!isLogin) showAuthDialog(AuthTab.Login)
+                        else showAgentDialog()
                     },
+                    onSettings = { showSettingDialog() },
                 )
                 Row(
                     modifier = Modifier
@@ -111,7 +127,21 @@ class LobbyScreen : Screen {
                     )
                     GameGrid(
                         games = filteredGames,
-                        onLaunch = { /* TODO openGameUrl */ },
+                        onLaunch = { g ->
+                            if (!isLogin) {
+                                showAuthDialog(AuthTab.Login)
+                            } else {
+                                launchScope.launch {
+                                    val url = ctrl.fetchGameUrl(g.id)
+                                    if (url != null) nav.push(GamePlayScreen(url))
+                                }
+                            }
+                        },
+                        onFavorite = { g ->
+                            if (isLogin) ctrl.toggleFavorite(g.id)
+                            else showAuthDialog(AuthTab.Login)
+                        },
+                        isFavoriteCategory = category == GameCategory.favorite,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -131,7 +161,7 @@ class LobbyScreen : Screen {
                         else showMemberCenterDialog(MemberCenterTab.deposit)
                     },
                     onFavorite = { ctrl.selectCategory(GameCategory.favorite) },
-                    onCustomerService = { /* TODO customer service iframe */ },
+                    onCustomerService = { showCustomerServiceDialog() },
                     onChat = {
                         if (!isLogin) showAuthDialog(AuthTab.Login)
                         else showChatDialog()

@@ -18,7 +18,6 @@ import com.kzc.mimic.resources.Res
 import com.kzc.mimic.resources.lobby_icon_lobby_download
 import com.kzc.mimic.resources.lobby_icon_lobby_notice
 import com.kzc.mimic.resources.lobby_img_lobby_logo
-import com.kzc.mimic.resources.settings_icon_settings
 import org.jetbrains.compose.resources.painterResource
 
 /**
@@ -36,6 +35,8 @@ fun LobbyTopBar(
     onSearch: () -> Unit,
     onAnnouncement: () -> Unit,
     onDownload: () -> Unit,
+    onHelpCenter: () -> Unit,
+    onAgent: () -> Unit,
     onSettings: () -> Unit,
 ) {
     Box(
@@ -84,17 +85,11 @@ fun LobbyTopBar(
                 size = 46.dp,
             )
             Spacer(Modifier.width(16.dp))
-            // TODO: 竹簡選單下拉（lobby_menu_dropdown.dart 對應）— 目前直接用 icon_settings。
-            Box(
-                modifier = Modifier
-                    .padding(top = 6.dp)
-                    .size(46.dp, 60.dp),
-            ) {
-                Image(
-                    painter = painterResource(Res.drawable.settings_icon_settings),
-                    contentDescription = "Menu",
-                    modifier = Modifier.fillMaxWidth(),
-                    contentScale = ContentScale.Fit,
+            Box(modifier = Modifier.padding(top = 6.dp)) {
+                LobbyMenuDropdown(
+                    onHelp = onHelpCenter,
+                    onAgent = onAgent,
+                    onSettings = onSettings,
                 )
             }
         }

@@ -28,13 +28,7 @@ import com.kzc.mimic.widgets.MemberSectionTitle
  * 表單 + 分頁清單，需要先把 enum + request/response model + CStreamPageListView
  * 都對應完才能寫實內容。這裡先放 placeholder 讓 dialog 切換能跑。
  */
-@Composable
-fun WithdrawalPanel(modifier: Modifier = Modifier) =
-    StubPanelBody("Withdrawal", "提款表單 + 銀行卡選擇 + 流水檢驗（TODO）", modifier)
-
-@Composable
-fun AccountRecordsPanel(modifier: Modifier = Modifier) =
-    StubPanelBody("Account Log", "帳變紀錄 — 交易 / 存款 / 提款三子頁 + 篩選 + 分頁（TODO）", modifier)
+// Withdrawal / AccountRecords 已搬到各自 file 真實實作；保留 ProfitLoss 簡化殼。
 
 @Composable
 fun ProfitLossPanel(modifier: Modifier = Modifier) =

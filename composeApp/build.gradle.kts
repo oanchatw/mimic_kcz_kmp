@@ -178,6 +178,13 @@ android {
     }
 }
 
+// ─── Compose Resources — 顯式包名讓 generated `Res` import 路徑可預測 ──────
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "com.kzc.mimic.resources"
+    generateResClass = org.jetbrains.compose.resources.ResourcesExtension.ResourceClassGeneration.Auto
+}
+
 // ─── Desktop (JVM) packaging — Windows / Linux / macOS ─────────────────
 compose.desktop {
     application {

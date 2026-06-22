@@ -155,6 +155,13 @@ class Repo(
         vo
     }.onFailure { Logger.w(it) { "Repo.loadPublicConfig failed" } }
 
+    suspend fun refreshChatUnread(silent: Boolean = false): Result<Int> = runCatching {
+        val res = client.getChatUnread()
+        val n = res.data ?: 0
+        _chatUnread.value = n
+        n
+    }.onFailure { if (!silent) Logger.w(it) { "Repo.refreshChatUnread failed" } }
+
     // ─── Locale ───────────────────────────────────────────────────────
     fun setLocale(locale: AppLocale) {
         I18n.setLocale(locale)

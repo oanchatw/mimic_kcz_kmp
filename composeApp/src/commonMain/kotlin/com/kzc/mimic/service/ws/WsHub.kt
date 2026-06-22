@@ -25,7 +25,6 @@ import org.hildan.krossbow.stomp.config.StompConfig
 import org.hildan.krossbow.stomp.headers.StompConnectHeaders
 import org.hildan.krossbow.stomp.headers.StompSubscribeHeaders
 import org.hildan.krossbow.stomp.sendText
-import org.hildan.krossbow.websocket.ktor.KtorWebSocketClient
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.serialization.json.Json
 
@@ -44,7 +43,9 @@ import kotlinx.serialization.json.Json
  */
 class WsHub(private val repo: Repo) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val client = StompClient(KtorWebSocketClient()) {
+    // 用 platform-specific WS client：JVM / Android = SockJS（對齊後端 Spring
+    // SockJS endpoint）；iOS / wasm 暫 fallback 裸 WS。
+    private val client = StompClient(provideStompWebSocketClient()) {
         connectionTimeout = 15_000.milliseconds
         heartBeat = HeartBeat(20_000.milliseconds, 20_000.milliseconds)
         autoReceipt = false

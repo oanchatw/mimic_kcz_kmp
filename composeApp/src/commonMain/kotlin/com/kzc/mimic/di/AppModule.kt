@@ -41,4 +41,8 @@ val appModule: Module = module {
 
     // WebSocket — singleton；caller 用 createSubscription() 取 module-scoped 訂閱。
     single { WsHub(repo = get()) }
+
+    // Per-dialog ctrl — `factory` 每次 inject 新建（dialog 開關獨立）。
+    factory { com.kzc.mimic.pages.dialogs.member_center.MemberCenterCtrl(repo = get(), client = get()) }
+    factory { com.kzc.mimic.pages.dialogs.agent.AgentCtrl(repo = get(), client = get()) }
 }

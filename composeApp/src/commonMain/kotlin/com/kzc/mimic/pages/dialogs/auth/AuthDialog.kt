@@ -33,6 +33,7 @@ import com.kzc.mimic.theme.StaticColors
 import com.kzc.mimic.widgets.BtnType
 import com.kzc.mimic.widgets.CButton
 import com.kzc.mimic.widgets.CDialogFrame
+import com.kzc.mimic.widgets.CDialogSize
 import com.kzc.mimic.widgets.CInputter
 import com.kzc.mimic.widgets.DialogManager
 import org.koin.mp.KoinPlatform.getKoin
@@ -61,7 +62,7 @@ private fun AuthDialogContent(initialTab: AuthTab) {
         if (success) DialogManager.dismiss()
     }
 
-    CDialogFrame(title = "AUTH".tr(), width = 540.dp) {
+    CDialogFrame(title = "AUTH".tr(), size = CDialogSize.sm) {
         Row(modifier = Modifier.fillMaxWidth()) {
             AuthTabs.forEach { item ->
                 TabPill(

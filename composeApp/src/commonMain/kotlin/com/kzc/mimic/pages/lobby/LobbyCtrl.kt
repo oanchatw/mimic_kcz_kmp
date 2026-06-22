@@ -3,6 +3,7 @@ package com.kzc.mimic.pages.lobby
 import com.kzc.mimic.model.Game
 import com.kzc.mimic.model.GameCategory
 import com.kzc.mimic.model.kMockGames
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 

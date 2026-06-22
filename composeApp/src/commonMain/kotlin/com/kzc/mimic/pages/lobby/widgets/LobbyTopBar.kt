@@ -1,113 +1,102 @@
 package com.kzc.mimic.pages.lobby.widgets
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AccountBalanceWallet
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Campaign
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Login
-import androidx.compose.material.icons.rounded.Settings
-import com.kzc.mimic.theme.StaticColors
+import com.kzc.mimic.resources.Res
+import com.kzc.mimic.resources.lobby_icon_lobby_download
+import com.kzc.mimic.resources.lobby_icon_lobby_notice
+import com.kzc.mimic.resources.lobby_img_lobby_logo
+import com.kzc.mimic.resources.settings_icon_settings
+import org.jetbrains.compose.resources.painterResource
 
 /**
- * 對應 Flutter `lib/pages/lobby/widgets/lobby_top_bar.dart`。
- * 木紋底色 + brand + balance + 公告 / 下載 / 設定 三顆圓 icon 按鈕。
+ * 對應 Flutter `LobbyTopBar` — Figma KZC_Chinesestyle 63:4。佈局左→右：
+ *   [LOGO 150×60] [search] ... [auth strip?] [Download 46×46] [Announcement 46×46] [Menu]
  *
- * 未登入時顯示 Login 圓鈕，登入後顯示 balance pill。
+ * v1 簡化：搜尋框 / 竹簡選單下拉先用 placeholder，後續 e3 補上。
  */
 @Composable
 fun LobbyTopBar(
     isLogin: Boolean,
-    balance: String,
+    chatUnread: Int = 0,
+    announcementUnread: Int = 0,
     onLogin: () -> Unit,
-    onDeposit: () -> Unit,
+    onSearch: () -> Unit,
     onAnnouncement: () -> Unit,
     onDownload: () -> Unit,
     onSettings: () -> Unit,
 ) {
-    Row(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp)
-            .background(Brush.verticalGradient(listOf(StaticColors.woodLight, StaticColors.woodDark)))
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .height(70.dp)
+            .padding(start = 20.dp, end = 17.dp),
     ) {
-        Text(
-            text = "KZC",
-            color = StaticColors.goldText,
-            fontWeight = FontWeight.Black,
-            fontSize = 22.sp,
-        )
-        Spacer(Modifier.weight(1f))
-        if (isLogin) {
-            BalancePill(balance = balance, onDeposit = onDeposit)
-        } else {
-            LobbyRoundIconButton(icon = Icons.Rounded.Login, onClick = onLogin)
-        }
-        Spacer(Modifier.width(12.dp))
-        LobbyRoundIconButton(icon = Icons.Rounded.Campaign, onClick = onAnnouncement)
-        Spacer(Modifier.width(8.dp))
-        LobbyRoundIconButton(icon = Icons.Rounded.Download, onClick = onDownload)
-        Spacer(Modifier.width(8.dp))
-        LobbyRoundIconButton(icon = Icons.Rounded.Settings, onClick = onSettings)
-    }
-}
-
-@Composable
-private fun BalancePill(balance: String, onDeposit: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .height(32.dp)
-            .background(StaticColors.panelMaroonDark, RoundedCornerShape(16.dp))
-            .padding(start = 12.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.AccountBalanceWallet,
-            contentDescription = null,
-            tint = StaticColors.goldText,
-            modifier = Modifier.size(16.dp),
-        )
-        Spacer(Modifier.width(6.dp))
-        Text(balance, color = StaticColors.goldText, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-        Spacer(Modifier.width(8.dp))
-        Box(
-            modifier = Modifier
-                .size(24.dp)
-                .background(
-                    Brush.verticalGradient(listOf(StaticColors.redAccent, StaticColors.redDeep)),
-                    RoundedCornerShape(12.dp),
-                ),
-            contentAlignment = Alignment.Center,
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Top,
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Add,
-                contentDescription = "Deposit",
-                tint = StaticColors.parchment,
-                modifier = Modifier.size(16.dp),
+            // LOGO — 150×60，距上 10.dp（top 區段對齊）。
+            Box(
+                modifier = Modifier
+                    .padding(top = 10.dp)
+                    .size(150.dp, 60.dp),
+            ) {
+                Image(
+                    painter = painterResource(Res.drawable.lobby_img_lobby_logo),
+                    contentDescription = "KZC",
+                    modifier = Modifier.fillMaxWidth(),
+                    contentScale = ContentScale.Fit,
+                )
+            }
+            // TODO: 搜尋捲軸（lobby_search_scroll.dart 對應）。
+            Spacer(Modifier.weight(1f))
+            // 未登入 → Auth strip（先用 placeholder Login 圓鈕）。
+            if (!isLogin) {
+                LobbyAuthStripPlaceholder(onLogin = onLogin)
+                Spacer(Modifier.width(11.dp))
+            }
+            // 下載（web 限定，KMP 端先一律顯示）。
+            LobbyRoundIconButton(
+                asset = Res.drawable.lobby_icon_lobby_download,
+                label = "Download",
+                onClick = onDownload,
+                size = 46.dp,
             )
+            Spacer(Modifier.width(16.dp))
+            LobbyRoundIconButton(
+                asset = Res.drawable.lobby_icon_lobby_notice,
+                label = "Announcements",
+                unread = announcementUnread,
+                onClick = onAnnouncement,
+                size = 46.dp,
+            )
+            Spacer(Modifier.width(16.dp))
+            // TODO: 竹簡選單下拉（lobby_menu_dropdown.dart 對應）— 目前直接用 icon_settings。
+            Box(
+                modifier = Modifier
+                    .padding(top = 6.dp)
+                    .size(46.dp, 60.dp),
+            ) {
+                Image(
+                    painter = painterResource(Res.drawable.settings_icon_settings),
+                    contentDescription = "Menu",
+                    modifier = Modifier.fillMaxWidth(),
+                    contentScale = ContentScale.Fit,
+                )
+            }
         }
     }
 }

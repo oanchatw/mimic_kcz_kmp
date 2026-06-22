@@ -14,6 +14,7 @@ object StaticColors {
 
     // ─── Gold / 金色系 ─────────────────────────────────────────────
     val gold = Color(0xFFE8B84B)
+    val goldLight = Color(0xFFFFE8A8)
     val goldText = Color(0xFFE7C170)
     val goldDark = Color(0xFF8C6A2E)
     val goldMuted = Color(0xFFB29460)

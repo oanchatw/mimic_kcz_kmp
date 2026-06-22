@@ -89,27 +89,210 @@ composeApp/
 
 ## 已完成 / 待補
 
-### ✅ 已完成（v0.0.1 骨架）
-- 5 平台 build 配置
-- Compose / Voyager / Koin / Ktor / Krossbow / Settings 依賴宣告
-- Theme 系統（AppColors + StaticColors + AppTheme）
-- i18n 系統（en / zh / zhTW + `.tr()` extension）
-- Storage（multiplatform Settings + 4 平台 actual）
-- DI module（Koin + Storage 註冊）
-- Splash → Lobby Voyager 流
-- 平台 entry points
+### ✅ 已完成（v0.0.2）
 
-### 🚧 待補（依優先序）
-1. **Ktor REST client**（KzcClient + 各 API endpoint）
-2. **Repo**（cross-page state subjects）
-3. **Krossbow WsHub + WsStompService + sealed WsInbound / WsOutbound**
-4. **Auth flow**（Login / Register / Auth dialog）
-5. **Lobby chrome**：sidebar、top bar、game grid、入口圓鈕
-6. **WebView expect/actual**（Android WebView / WKWebView / JCEF / HTMLIframeElement）
-7. **Member Center / Agent dialog / Chat dialog / 公告**
-8. **`flutter_screenutil` 932×430 fixed-canvas scale 機制**
-9. **Orientation lock**（Android + iOS）
-10. **PRD 對齊**：分批移植各 panel
+**基礎**
+- 5 平台 build 配置（Android / iOS×3 / Desktop JVM / Wasm Web）
+- Compose / Voyager / Koin / Ktor / Krossbow / Settings 依賴宣告
+- Theme 系統（StaticColors / AppColors / AppTheme + CompositionLocal）
+- i18n 系統（en / zh / zhTW + `.tr()` extension，覆蓋 lobby + auth 用字）
+- Storage（multiplatform Settings + 4 平台 actual）
+- DI module（Koin：Storage / HttpClient / KzcClient / Repo / WsHub）
+- **DesignCanvas 932×430 letter-box scaler**（對應 Flutter `flutter_screenutil`）
+- **字型：Montserrat（英）+ HarmonyOSSansSC（中）**（從原專案直接複製過去）
+- **89 個 PNG/SVG 資產全複製到 composeResources/drawable**
+
+**網路層**
+- Ktor `HttpClient` + 雙 interceptor（Auth header / 401-403 →
+  `AppStateBus.loginFail`）
+- `KzcClient` 5 隻 endpoint：`POST /auth/login` / `register` / `logout`、
+  `GET /member/me` / `wallet/balance` / `config/public`
+- `Repo` cross-page state（user / member / wallet / chatUnread / publicConfig）
+  + login / register / logout / loadX 方法、401 自動清 local auth
+- envelope models：`ApiResponse<T>` / `SimpleResponse` / `PageResult<T>` /
+  `LoginVO` / `MemberVO` / `WalletVO` / `PublicConfigVO`
+
+**WebSocket**
+- `WsHub` singleton + STOMP（Krossbow）+ 重連退避 + reconnect attach 監聽
+  `Repo.isLogin`
+- sealed `WsInbound` 10 個 subtype（peer / group / system / site
+  notification / unread tick / read receipt / room dismissed /
+  publish error / presence change / unknown）+ `WsInbound.parse(body)`
+- sealed `WsOutbound`（RoomMessage）
+- `WsSubscription` 模組隔離訂閱（feature ctrl 各自 createSubscription /
+  dispose）
+
+**UI（按 Flutter 1:1 對應 + PNG 資產）**
+- **SplashScreen** — `loading_bg.png` + 漸層 + 「即將進入遊戲大廳」+ 三顆
+  跳動 dots（sin 鐘形軌跡）
+- **LobbyBackground** — `img_lobby_bg.png` 全屏
+- **LobbyTopBar** — `img_lobby_logo.png` + 下載 / 公告 / 設定三圓鈕
+  （PNG 直接當按鈕）
+- **LobbyRoundIconButton** — `painterResource(asset)` + 未讀紅泡（99+）+
+  WS 斷線 cloud-off + 可選下方 caption
+- **LobbySidebar** — 寬度動畫 73 ↔ 152；item bg PNG（未選 / 選中）+ 收 /
+  展按鈕（`img_menu_close_bg` / `img_menu_extend_bg`）
+- **LobbyBottomBar** — 木板 `img_footer_bg`（左右兩段）+ 上凸 SHOP 捲軸 +
+  FAVORITE medallion + 客服 / 聊天圓鈕 + 會員資訊 chip
+- **LobbyShopPlaque** — `img_shop_bg.png` 存款捲軸 + 紅字 DEPOSIT label
+- **LobbyFavoriteButton** — `img_favorite_bg.png` 玉牌愛心 + FAVORITE label
+- **LobbyMemberInfo** — 訪客時 Login 牌匾 / 登入時 帳號 + 刷新 + 元寶 + 餘額框；
+  共用頭像 + 提款鈕
+- **LobbyChatButton** — 聊天圓鈕 + 未讀 + 斷線
+- **GameCard** — `img_game_bg.png` 木質金邊外框 + `img_game_mask` 底部漸層 +
+  HOT / NEW 徽章 + 收藏愛心（未連網時 cover 用 placeholder gradient）
+- **GameGrid** — 5 欄 grid（v1 用 grid；原 Flutter 是 carousel + page indicator）
+
+**Dialog 系統**
+- **DialogHost** + `DialogManager.show / dismiss / clear` — 對應 Flutter
+  SmartDialog stack-based overlay
+- **CDialogFrame** — `img_dialog_sm/md/lg.png` 三種尺寸外框 + 標題 + X 關閉
+- **CInputter** — 輸入框（parchment / panel-maroon 兩種 fill）
+- **CButton** — 五種類型（primary / secondary / outline / action / disable），
+  支援 `onClick = null` 自動 disable
+- **AuthDialog** — Login / Register 兩 tab，串到 `Repo.login / register`，
+  錯誤訊息 + busy + success 自動關閉
+
+### ✅ 已完成（v0.0.5）
+
+**Wire-coded enums（對應 Flutter `lib/enum/api_enums.dart` + 各 `*_status.dart`）**
+- AccountType / MemberStatus / KycStatus
+- TxType（會員端 6 碼）/ TeamTxType（代理端 13 碼）
+- DepositStatus / WithdrawStatus / InviteLinkStatus
+- CommissionStatus / CommissionPeriodType
+- GameListStatus / GameDevice / GameTransferProcessStatus
+- PromotionFilter / PaymentDirection / PaymentChannelForm / PaymentMethodStatus / FeeType
+
+每個都帶 `code` / `label` + `fromCode(...)` 容錯解析（`when` expression）。
+
+**CStreamPageListView<T>**
+- 對應 Flutter 同名 widget — ctrl 的 `MutableStateFlow<PageFetcher<T>?>` 是唯一觸發點
+- 自動分頁（滾到底自動加載下一頁）
+- LoadingFooter / RetryFooter / EmptyHint
+- 新 fetcher closure 推進來會重置到第 1 頁
+
+**DateRangeFilter / DateRangeDropdown / DateRangeDisplay**
+- 8 個預設（today / yesterday / thisWeek / lastWeek / thisMonth / lastMonth / last30 / last90）+ custom
+- `DateRangePreset.rangeFor(today)` → `DateRange` 含 `startYMdHms` / `endYMdHms`（自動補 00:00:00 / 23:59:59）
+- `DateRangeFilter` panel-side 狀態 holder
+
+**BetRecordsPanel — 第一個串真 API 的範例**
+- MemberCenterCtrl 加 `betRecordsApiStream: MutableStateFlow<PageFetcher<BetRecordVO>?>`
+- `applyBetRecordsFilter(...)` 推新 fetcher → CStreamPageListView 重置 + 抓 page 1
+- Search 按鈕觸發 reload，dropdown / preset 只 setState（與 Flutter 規則一致）
+- 6 欄 table：Time / Game / Merchant / Bet / Win / Net（Net 正綠負紅）
+
+**三個小 dialog**
+- **AnnouncementDialog** — 左 list（從 `/announcement/list` 拉）+ 右 body，未讀紅點
+- **SettingDialog** — 語系 3 選 1（en / 簡 / 繁，立即套 `Repo.setLocale`）+ Logout（已登入時）
+- **HelpCenterDialog** — 8 個 section（about us / deposit / withdrawal / games / terms / privacy / FAQ / responsible），左 list 右 body
+- 入口串好：top bar 公告鈕 → Announcement、top bar 齒輪 → Setting
+
+**剩下的 lobby 特效**
+- **InkBloomReveal**（`Modifier.inkBloomReveal`） — Sidebar 選中入場墨暈綻放（`BlendMode.DstIn` + radialGradient + Animatable）
+- **HeartBurst** — GameCard 收藏成立時周圍 7 顆心向外飛 + 縮小淡出（Canvas Path 自繪愛心 + easeOut）
+
+### ✅ 已完成（v0.0.4）
+
+**WebSocket — SockJS 適配**
+- **`StompWebSocketClient.expect/actual`** — 後端 `/ws/chat` 是 Spring **SockJS** endpoint，不是裸 WS（裸 WS 上游會 403）。
+  - Desktop (JVM) / Android → `SockJSClient`（krossbow-websocket-sockjs，Spring sockjs-client）
+  - iOS / wasm → 暫 fallback 裸 `KtorWebSocketClient`（要連 production 需 a) backend 開純 WS endpoint，或 b) 自己手寫 SockJS handshake — `GET /info` + 升級 `/{server}/{session}/websocket`）
+- WsHub 改用 `provideStompWebSocketClient()` 替換原 `KtorWebSocketClient`。
+
+**REST endpoints — ~30 個全補**
+- Auth: login / register / logout / **changePassword**
+- Member: getMyInfo
+- Wallet: getBalance / **getTurnover** / **getTransactions**
+- Deposit: **createDeposit** / **getDepositOrders**
+- Withdraw: **applyWithdraw** / **getWithdrawOrders**
+- Game: **getGameCategories** / **getGameMerchants** / **getGameList** / **searchGames** / **getGameUrl** / **add/removeFavorite** / **getFavorites** / **getBetRecords**
+- Chat: **getChatUnread** / **getRooms** / **getRoomMessages** / **sendRoomMessage** / **sendPeerMessage** / **markRoomRead** / **getContacts** / **getMyGroups**
+- Announcement: **getAnnouncements** / **getAnnouncementUnreadCount** / **markAnnouncementRead** / **getNotifications**
+- Agent: **getAgentInfo** / **getAgentSelfRebateRates** / **getAgentReferrals** / **registerDownline** / **listInviteLinks** / **getTeamStats** / **getTeamMembers** / **getTeamGameRecords** / **getTeamProfitReport** / **getTeamTransactions**
+- Config: getPublicConfig
+
+**對應 VO**
+- `chat/`: RoomVO / RoomMessageVO / ChatContactVO / ChatGroupSummaryVO / ContactsBundleVO
+- `wallet/`: TransactionVO / DepositOrderVO / WithdrawOrderVO / TurnoverSummaryVO
+- `game/`: GameCategoryVO / GameMerchantVO / GameListVO / GameUrlResponse / BetRecordVO
+- `agent/`: AgentInfoVO / AgentSelfRebateRateVO / TeamStatsVO / TeamMemberVO / TeamMemberPageVO / TeamProfitVO / TeamTransactionVO / TeamGameRecordVO / InviteLinkVO / AgentReferralVO
+- `announcement/`: AnnouncementVO / SiteNotificationVO / AnnouncementUnreadCountVO
+
+**Request bodies**: CreateDepositRequest / ApplyWithdrawRequest / SendRoomMessageRequest / SendPeerMessageRequest / RegisterDownlineRequest / ChangePasswordRequest
+
+**Repo 補**
+- `refreshChatUnread()` — `/chat/unread` 串到 chatUnread Flow
+- LobbyScreen WS open 時補拉一次
+
+### ✅ 已完成（v0.0.3）
+
+**Dialog 系統 — 三大主 dialog 殼 + 入口串好**
+- **MemberCenter dialog**（左 rail + 右 pane + 6 個 panel）— MyAccount 串到 Repo.member 顯示真實資料；Deposit 有 method tab + amount + channel placeholder；其他 4 panel 殼 + TODO
+- **AgentCenter dialog**（5 個 tab × placeholder panel）— PRD §2-7 對齊 tab list
+- **Chat dialog**（top tab + master/detail + LazyColumn 訊息）— ChatCtrl 訂閱 WsHub 8 條流；sendText 樂觀插入 pending + WS publish；mock conversations + mock messages
+
+**共用元件**
+- **CTabList<T>** — Member/Agent/Setting 共用左 rail（active 米黃、inactive 暗棕、active 突出 13.dp、subtitle / trailing slot）
+- **MemberSectionTitle** — 綠寶石 dot + 金字 heading（用 `icon_section_dot.png`）
+
+**Lobby 特效（v0.0.2 省略的全部補上）**
+- **TapScale**（`Modifier.tapScale`）— 點下 0.96 → 回彈 1.0
+- **DebounceClickable**（`Modifier.debounceClickable`）— 450ms 重複點擊忽略
+- **TapScaleDebounced** — 合用版（圓鈕 / 卡片用）
+- **ShimmerSweep**（`Modifier.shimmerSweep`）— BlendMode.SrcAtop 斜掃亮帶，GameCard NEW 徽章用
+- **SparkleOverlay** — 7 顆隨機四芒星閃爍，SHOP 捲軸用
+- **CometBorder** — `PathMeasure.getPosition` 沿圓角矩形邊框 16 顆粒子等線速繞圈（Sidebar 選中 item）+ 頭部三層柔光
+
+**Lobby 串入**
+- Member chip 點擊 → MemberCenter / Auth
+- SHOP 點擊 → MemberCenter (deposit) / Auth
+- 提款鈕 → MemberCenter (withdrawal)
+- 客服 / 聊天 點擊 → Chat dialog / Auth
+- 設定齒輪 → Agent dialog（暫代）
+
+### ⚠️ 還沒做（v0.0.3 後續）
+
+下面這些 panel 是 placeholder 殼，需要分別補：
+- **MemberCenter**：Withdrawal 表單（銀行卡 + 流水檢驗）、BetRecords / AccountRecords / ProfitLoss（要先有 `CStreamPageListView<T>` + `DateRangeFilter`）
+- **AgentCenter**：所有 5 panel 真實內容（最重 — 完整代理體系涉及 register-downline + invite-link + team-members + team-stats + team-game-records + team-profit-report）
+- **Chat**：contacts tree（公眾號 / 上級 / 群組 / 下級 accordion）、圖片附件、emoji picker、創建群組 / 群發子對話
+- **Announcement / Setting / HelpCenter / CustomerService / Download dialog**
+- **GamePlay + WebView expect/actual**
+
+### ⚠️ 為了 v0.0.2 範圍刻意省略的視覺效果（要動 Compose Canvas / 自繪）
+這幾個原 Flutter 自繪 / 著色器特效在 KMP 是 Canvas + Shader 工程，先用簡化
+版替代，後續一條一條補齊：
+
+| Effect | 原 Flutter 位置 | 簡化版做法 | 復原成本 |
+|---|---|---|---|
+| Sidebar 「墨暈綻放」radial reveal | `_SidebarItem._selectedLayer` | **直接切圖**（流光已補，墨暈未補）| v0.0.3 仍待補 — `BlendMode.DstIn` + radialGradient |
+| Sidebar 「彗星尾流光描邊」16 顆粒子常駐繞圈 | `_RunningBorder._CometBorderPainter` | ✅ **v0.0.3 已補**（`CometBorder`） | — |
+| `TapScale`（點擊下壓 0.96 回彈）| `widgets/effects/tap_scale.dart` | ✅ **v0.0.3 已補**（`Modifier.tapScale`） | — |
+| `DebounceInkWell` | `widgets/debounce_inkwell.dart` | ✅ **v0.0.3 已補**（`Modifier.debounceClickable` + `tapScaleDebounced`） | — |
+| `ShimmerSweep`（NEW 徽章閃光帶）| `widgets/effects/shimmer_sweep.dart` | ✅ **v0.0.3 已補**（`Modifier.shimmerSweep`） | — |
+| 收藏愛心按讚爆裂（7 顆心向外飛）| `_HeartButtonState._burst` | 沒做 | 中 — Canvas + transform |
+| GameCard 標題雙層 stroke + ShaderMask 漸層 fill | `_StrokedGameTitle` | 單層金字 | 中 — drawText with stroke + ShaderMask |
+| SHOP 捲軸 7 顆閃爍星 SparkleOverlay | `widgets/effects/sparkle_overlay.dart` | ✅ **v0.0.3 已補**（`SparkleOverlay`） | — |
+| Lobby cover image precache | `splash_page.dart::imageWarm` | 拿掉 | 中 — 跑 Coil ImageLoader.execute |
+
+### 🚧 還沒做的整套模組（依優先序）
+
+1. **MemberCenter dialog**（8 個 tab × 多 panel：個人資料 / 存款 / 提款 / 帳變 / 投注 / 損益 / 收支記錄 / 變更密碼）
+2. **AgentCenter dialog**（5 個 tab：account / team users / team report / team ledger / team games）
+3. **Chat dialog**（top tab + master/detail，conversation list + contacts accordion）
+4. **Announcement dialog**（左 list + 右 body）
+5. **Help Center dialog**（8 chapter，sealed `HelpBlock` heading / paragraph / bullets）
+6. **Setting dialog**（音效 / 語系 / 切帳 / 登出）
+7. **CustomerService / Download dialog**（iframe / WebView）
+8. **GamePlay page** + WebView expect/actual（Android WebView / WKWebView / JCEF / HTMLIframeElement）
+9. **CStreamPageListView<T>**（分頁清單元件，對應 Flutter 同名）+ `DateRangeFilter` / `DateRangeDropdown` / `DateRangeDisplay`
+10. **Orientation lock service**（Android + iOS）
+11. **lobby 真實 API 接線**（`/game/list` / `/game/categories?showInMainMenu=true` / `/chat/unread`）
+12. **遊戲商 picker dialog**、**搜尋頁 search_page**
+13. **enums 大全**：WithdrawStatus / DepositStatus / TxType / AccountType / ApiGameCategory / GameDevice / KycStatus / InviteLinkStatus / CommissionStatus / FeeType / PaymentDirection / PaymentChannelForm / TeamTxType...
+14. **更多 request / response models**（每個 endpoint 一份）
+15. **所有 panel 的 `ui_state/` transformer 純函數**（KPI grids / report / KPI cards）
 
 ## 從 Flutter 來的人懶人對照
 
@@ -122,7 +305,7 @@ composeApp/
 | `appRouter.pushByEnum(...)` | `navigator.push(XxxScreen())` |
 | `showCDialog(child:)` | Compose `Dialog { ... }` 配 state flag |
 | `'Login'.locale` | `"Login".tr()` |
-| `.w` / `.sp`（ScreenUtil）| 自寫 extension on `Dp` / `TextUnit`（v1 還沒做） |
+| `.w` / `.sp`（ScreenUtil）| `DesignCanvas` 932×430 letter-box scaler（覆蓋整棵 Voyager 樹）|
 | `@JsonSerializable` | `@Serializable` |
 | `@RestApi` retrofit | 手寫 Ktor ext functions |
 | `sealed class WsInbound` | 同名 sealed class |

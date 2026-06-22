@@ -1,44 +1,48 @@
 package com.kzc.mimic.pages.lobby
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.core.screen.Screen
-import com.kzc.mimic.env.Env
-import com.kzc.mimic.pages.lobby.widgets.GameGrid
-import com.kzc.mimic.pages.lobby.widgets.LobbyBottomBar
-import com.kzc.mimic.pages.lobby.widgets.LobbySidebar
-import com.kzc.mimic.pages.lobby.widgets.LobbyTopBar
+import com.kzc.mimic.model.GameCategory
 import com.kzc.mimic.pages.dialogs.auth.AuthTab
 import com.kzc.mimic.pages.dialogs.auth.showAuthDialog
+import com.kzc.mimic.pages.dialogs.agent.showAgentDialog
+import com.kzc.mimic.pages.dialogs.announcement.showAnnouncementDialog
+import com.kzc.mimic.pages.dialogs.chat.showChatDialog
+import com.kzc.mimic.pages.dialogs.help_center.showHelpCenterDialog
+import com.kzc.mimic.pages.dialogs.setting.showSettingDialog
+import com.kzc.mimic.pages.dialogs.member_center.MemberCenterTab
+import com.kzc.mimic.pages.dialogs.member_center.showMemberCenterDialog
+import com.kzc.mimic.pages.lobby.widgets.GameGrid
+import com.kzc.mimic.pages.lobby.widgets.LobbyBackground
+import com.kzc.mimic.pages.lobby.widgets.LobbyBottomBar
+import com.kzc.mimic.pages.lobby.widgets.LobbyBottomReserve
+import com.kzc.mimic.pages.lobby.widgets.LobbySidebar
+import com.kzc.mimic.pages.lobby.widgets.LobbyTopBar
 import com.kzc.mimic.repository.Repo
 import com.kzc.mimic.service.ws.WsConnectionState
 import com.kzc.mimic.service.ws.WsHub
-import com.kzc.mimic.theme.StaticColors
 import org.koin.compose.koinInject
 
 /**
  * 對應 Flutter `LobbyPage`。
  *
- * 版面：
- *   ┌─────────────────────────────────────────────────────────┐
- *   │ TopBar  brand · balance · 公告 / 下載 / 設定              │
- *   ├──────┬──────────────────────────────────────────────────┤
- *   │ Side │  GameGrid (4×N)                                  │
- *   │ bar  │                                                  │
- *   ├──────┴──────────────────────────────────────────────────┤
- *   │ BottomBar  客服 / 聊天 · ★ · ...                          │
- *   └─────────────────────────────────────────────────────────┘
+ * 棧（由底到頂）：
+ *   1. [LobbyBackground] — 全屏寺廟藝術背景
+ *   2. [LobbyTopBar] — 上方 70.dp，LOGO + 搜尋 + 下載 + 公告 + 設定
+ *   3. 中段 Row(Sidebar + GameGrid) — 給 BottomBar 留 [LobbyBottomReserve] = 83 木板高
+ *   4. [LobbyBottomBar] — 木板 + SHOP 捲軸 + 會員資訊 chip + 客服/聊天 + FAVORITE
  */
 class LobbyScreen : Screen {
     @Composable
@@ -51,54 +55,91 @@ class LobbyScreen : Screen {
         val games by ctrl.games.collectAsState()
         val sidebarExpanded by ctrl.sidebarExpanded.collectAsState()
         val isLogin by repo.isLogin.collectAsState()
-        val wallet by repo.wallet.collectAsState()
         val chatUnread by repo.chatUnread.collectAsState()
         val wsState by hub.connectionState.collectAsState()
 
         DisposableEffect(Unit) {
             hub.attach()
+            // WS 開啟時補拉一次未讀（對應 Flutter `Repo.refreshChatUnread` on WS open）。
+            // 簡化：login 時就拉一次；之後 WS reconnect 由 WsHub 內 state 變化補。
             onDispose { ctrl.dispose() }
         }
+        // login + WS open 時補一次 chat unread
+        androidx.compose.runtime.LaunchedEffect(isLogin, wsState) {
+            if (isLogin && wsState == WsConnectionState.open) {
+                repo.refreshChatUnread(silent = true)
+            }
+        }
 
-        val balanceText = wallet?.balance?.let { Env.CURRENCY_SYMBOL + it.toString() }
-            ?: "${Env.CURRENCY_SYMBOL}0.00"
+        val filteredGames = games.filter { g ->
+            when (category) {
+                GameCategory.recommend -> true
+                GameCategory.favorite -> g.isFavorite
+                GameCategory.hot -> g.isHot
+                else -> g.category == category
+            }
+        }
 
-        Box(
-            modifier = Modifier.fillMaxSize().background(
-                Brush.radialGradient(listOf(StaticColors.panelMaroon, StaticColors.panelMaroonDark)),
-            ),
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            // 1) Background
+            LobbyBackground()
+
+            // 2~3) Top bar + middle (Sidebar + Grid)
             Column(modifier = Modifier.fillMaxSize()) {
                 LobbyTopBar(
                     isLogin = isLogin,
-                    balance = balanceText,
+                    chatUnread = chatUnread,
                     onLogin = { showAuthDialog(AuthTab.Login) },
-                    onDeposit = { /* TODO open Member Center / Deposit */ },
-                    onAnnouncement = { /* TODO announcement dialog */ },
+                    onSearch = { /* TODO search dialog */ },
+                    onAnnouncement = { showAnnouncementDialog() },
                     onDownload = { /* TODO download dialog */ },
-                    onSettings = { /* TODO settings menu */ },
+                    onSettings = {
+                        // 之後改成 PopupMenu（資訊中心 / 代理中心 / 設定）— v1 直接開設定
+                        showSettingDialog()
+                    },
                 )
-                Row(modifier = Modifier.fillMaxSize().weight(1f)) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(bottom = LobbyBottomReserve),
+                ) {
                     LobbySidebar(
                         selected = category,
                         onSelect = ctrl::selectCategory,
                         expanded = sidebarExpanded,
+                        onToggle = ctrl::toggleSidebar,
                     )
                     GameGrid(
-                        games = games.filter {
-                            category == com.kzc.mimic.model.GameCategory.recommend || it.category == category ||
-                                (category == com.kzc.mimic.model.GameCategory.favorite && it.isFavorite) ||
-                                (category == com.kzc.mimic.model.GameCategory.hot && it.isHot)
-                        },
-                        onLaunch = { /* TODO openGameUrl(g) */ },
-                        modifier = Modifier.weight(1f).fillMaxSize(),
+                        games = filteredGames,
+                        onLaunch = { /* TODO openGameUrl */ },
+                        modifier = Modifier.weight(1f),
                     )
                 }
+            }
+
+            // 4) Bottom bar — overlay so SHOP 上凸 / FAVORITE / chip 都疊在 grid 之上
+            Box(modifier = Modifier.align(Alignment.BottomCenter)) {
                 LobbyBottomBar(
                     chatUnread = chatUnread,
                     wsDisconnected = wsState != WsConnectionState.open,
+                    onLogin = {
+                        if (isLogin) showMemberCenterDialog()
+                        else showAuthDialog(AuthTab.Login)
+                    },
+                    onShop = {
+                        if (!isLogin) showAuthDialog(AuthTab.Login)
+                        else showMemberCenterDialog(MemberCenterTab.deposit)
+                    },
+                    onFavorite = { ctrl.selectCategory(GameCategory.favorite) },
                     onCustomerService = { /* TODO customer service iframe */ },
-                    onChat = { /* TODO chat dialog */ },
+                    onChat = {
+                        if (!isLogin) showAuthDialog(AuthTab.Login)
+                        else showChatDialog()
+                    },
+                    onWithdraw = {
+                        if (!isLogin) showAuthDialog(AuthTab.Login)
+                        else showMemberCenterDialog(MemberCenterTab.withdrawal)
+                    },
                 )
             }
         }
